@@ -69,7 +69,7 @@ tasks.withType<Test>().configureEach {
   systemProperty("user.country", "US")
   systemProperty("user.variant", "")
   jvmArgumentProviders.add(
-    CommandLineArgumentProvider { listOf("-Dtest.log.level=${testLogLevel()}") }
+    CommandLineArgumentProvider { listOf("-Dtest.log.level=${testLogLevel()}") },
   )
   environment("TESTCONTAINERS_REUSE_ENABLE", "true")
 
@@ -85,7 +85,7 @@ tasks.withType<Test>().configureEach {
           "-Dquarkus.log.console.level=${testLogLevel("INFO")}",
           "-Dhttp.access.log.level=${testLogLevel()}",
         )
-      }
+      },
     )
 
     minHeapSize = if (testHeapSize != null) testHeapSize as String else "512m"
@@ -107,7 +107,7 @@ testing {
         targets.all {
           testTask.configure {
             usesService(
-              gradle.sharedServices.registrations.named("testParallelismConstraint").get().service
+              gradle.sharedServices.registrations.named("testParallelismConstraint").get().service,
             )
           }
         }
@@ -123,7 +123,7 @@ testing {
       targets.all {
         testTask.configure {
           usesService(
-            gradle.sharedServices.registrations.named("intTestParallelismConstraint").get().service
+            gradle.sharedServices.registrations.named("intTestParallelismConstraint").get().service,
           )
 
           shouldRunAfter(test)

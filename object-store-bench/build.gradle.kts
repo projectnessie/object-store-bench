@@ -111,7 +111,7 @@ quarkus {
         .attributes
         .map { e -> "quarkus.package.manifest.attributes.\"${e.key}\"" to e.value.toString() }
         .toMap()
-    }
+    },
   )
 }
 
@@ -139,7 +139,7 @@ tasks.named<AntlrTask>("generateGrammarSource").configure {
         "org.antlr.v4.runtime." to "org.projectnessie.shaded.org.antlr.v4.runtime.",
         "// PACKAGE_PLACEHOLDER" to "package org.projectnessie.tools.objectstorebench.syntax;",
       ),
-    )
+    ),
   )
 }
 
