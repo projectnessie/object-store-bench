@@ -80,13 +80,13 @@ public class Benchmark implements Callable<Integer> {
       outConsumer.accept(
           String.format(
               """
-        implementation : @|bold %s |@
-        region         : @|bold %s |@
-        base uri       : @|bold %s |@
-        bucket         : @|bold %s |@
-        access key     : @|bold %s |@
-        virtual threads: @|bold %s |@
-      """,
+                implementation : @|bold %s |@
+                region         : @|bold %s |@
+                base uri       : @|bold %s |@
+                bucket         : @|bold %s |@
+                access key     : @|bold %s |@
+                virtual threads: @|bold %s |@
+              """,
               getPut.name(),
               getPut.region(),
               getPut.baseUri(),
@@ -118,17 +118,17 @@ public class Benchmark implements Callable<Integer> {
             String.format(
                 """
 
-            Starting script statement: @|bold,underline %s|@ ...
+                Starting script statement: @|bold,underline %s|@ ...
 
-            """,
+                """,
                 stmtSrc));
         statementSpec.buildStatement().execute(executionContext);
         outConsumer.accept(
             String.format(
                 """
-            Statement finished: @|bold,underline %s|@
+                Statement finished: @|bold,underline %s|@
 
-            """,
+                """,
                 stmtSrc));
       }
     } catch (ScriptParseException e) {

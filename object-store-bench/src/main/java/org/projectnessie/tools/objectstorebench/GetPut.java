@@ -42,17 +42,16 @@ public interface GetPut extends AutoCloseable {
 
   default URI baseUri(GetPutOpts opts) {
     return URI.create(
-        opts.baseUri.orElseGet(
-            () -> {
-              String cloud = opts.s3.cloud.orElse("aws").toLowerCase(ROOT);
-              return switch (cloud) {
-                case "aws", "amazon" -> amazonBaseUri(opts);
-                case "gcp", "gcs", "google" -> "https://storage.googleapis.com/";
-                default ->
-                    throw new IllegalArgumentException(
-                        "Cannot infer base-URI for cloud '" + cloud + "'");
-              };
-            }));
+        opts.baseUri.orElseGet(() -> {
+          String cloud = opts.s3.cloud.orElse("aws").toLowerCase(ROOT);
+          return switch (cloud) {
+            case "aws", "amazon" -> amazonBaseUri(opts);
+            case "gcp", "gcs", "google" -> "https://storage.googleapis.com/";
+            default ->
+                throw new IllegalArgumentException(
+                    "Cannot infer base-URI for cloud '" + cloud + "'");
+          };
+        }));
   }
 
   default String amazonBaseUri(GetPutOpts opts) {

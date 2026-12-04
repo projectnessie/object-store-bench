@@ -40,10 +40,9 @@ public class ErrorCombiner implements AutoCloseable {
   }
 
   private void flushInternal() {
-    errors.forEach(
-        (err, more) ->
-            messageConsumer.accept(
-                more > 0 ? err + "\n  (last message repeated " + more + " times)" : err));
+    errors.forEach((err, more) ->
+        messageConsumer.accept(
+            more > 0 ? err + "\n  (last message repeated " + more + " times)" : err));
     errors.clear();
   }
 

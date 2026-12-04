@@ -95,17 +95,16 @@ public class AwsAsyncGetPut extends AbstractGetPut {
     TimerInstance timer = clock.newTimer();
     return client
         .deleteObject(b -> b.bucket(bucket).key(object))
-        .handle(
-            (resp, error) -> {
-              stats.durationMicros(timer.elapsedMicros());
-              if (error != null) {
-                handleException(error, stats);
-              }
-              if (resp != null) {
-                stats.status(200);
-              }
-              return stats.build();
-            });
+        .handle((resp, error) -> {
+          stats.durationMicros(timer.elapsedMicros());
+          if (error != null) {
+            handleException(error, stats);
+          }
+          if (resp != null) {
+            stats.status(200);
+          }
+          return stats.build();
+        });
   }
 
   @Override
@@ -116,26 +115,25 @@ public class AwsAsyncGetPut extends AbstractGetPut {
     TimerInstance timer = clock.newTimer();
     return client
         .getObject(rb, AsyncResponseTransformer.toBlockingInputStream())
-        .handle(
-            (resp, error) -> {
-              if (error != null) {
-                handleException(error, stats);
-              }
-              if (resp != null) {
-                stats
-                    .status(200)
-                    .contentLength(resp.response().contentLength())
-                    .firstByteMicros(timer.elapsedMicros());
+        .handle((resp, error) -> {
+          if (error != null) {
+            handleException(error, stats);
+          }
+          if (resp != null) {
+            stats
+                .status(200)
+                .contentLength(resp.response().contentLength())
+                .firstByteMicros(timer.elapsedMicros());
 
-                try {
-                  resp.transferTo(OutputStream.nullOutputStream());
-                } catch (IOException e) {
-                  throw new RuntimeException(e);
-                }
-              }
-              stats.durationMicros(timer.elapsedMicros());
-              return stats.build();
-            });
+            try {
+              resp.transferTo(OutputStream.nullOutputStream());
+            } catch (IOException e) {
+              throw new RuntimeException(e);
+            }
+          }
+          stats.durationMicros(timer.elapsedMicros());
+          return stats.build();
+        });
   }
 
   @Override
@@ -199,44 +197,43 @@ public class AwsAsyncGetPut extends AbstractGetPut {
                   }
                 };
 
-            executor.submit(
-                () -> {
+            executor.submit(() -> {
+              try {
+                while (!done) {
+                  lock.lock();
                   try {
-                    while (!done) {
-                      lock.lock();
-                      try {
-                        if (outstandingDemand == 0L) {
-                          demandChanged.await();
-                        }
-                        if (done) {
-                          break;
-                        }
-                        if (outstandingDemand <= 0L) {
-                          continue;
-                        }
-                        if (outstandingDemand != Long.MAX_VALUE) {
-                          outstandingDemand--;
-                        }
-                      } finally {
-                        lock.unlock();
-                      }
-
-                      byte[] buf = new byte[1024 * 1024];
-                      int rd = data.read(buf, 0, buf.length);
-                      if (rd < 0) {
-                        done = true;
-                        subscriber.onComplete();
-                        break;
-                      }
-                      if (rd > 0) {
-                        subscriber.onNext(ByteBuffer.wrap(buf, 0, rd));
-                      }
+                    if (outstandingDemand == 0L) {
+                      demandChanged.await();
                     }
-                  } catch (Exception e) {
-                    done = true;
-                    subscriber.onError(e);
+                    if (done) {
+                      break;
+                    }
+                    if (outstandingDemand <= 0L) {
+                      continue;
+                    }
+                    if (outstandingDemand != Long.MAX_VALUE) {
+                      outstandingDemand--;
+                    }
+                  } finally {
+                    lock.unlock();
                   }
-                });
+
+                  byte[] buf = new byte[1024 * 1024];
+                  int rd = data.read(buf, 0, buf.length);
+                  if (rd < 0) {
+                    done = true;
+                    subscriber.onComplete();
+                    break;
+                  }
+                  if (rd > 0) {
+                    subscriber.onNext(ByteBuffer.wrap(buf, 0, rd));
+                  }
+                }
+              } catch (Exception e) {
+                done = true;
+                subscriber.onError(e);
+              }
+            });
 
             subscriber.onSubscribe(subscription);
           }
@@ -251,16 +248,15 @@ public class AwsAsyncGetPut extends AbstractGetPut {
 
     return client
         .putObject(rb, requestBody)
-        .handle(
-            (resp, error) -> {
-              stats.durationMicros(timer.elapsedMicros());
-              if (error != null) {
-                handleException(error, stats);
-              } else {
-                stats.status(200);
-              }
-              return stats.build();
-            });
+        .handle((resp, error) -> {
+          stats.durationMicros(timer.elapsedMicros());
+          if (error != null) {
+            handleException(error, stats);
+          } else {
+            stats.status(200);
+          }
+          return stats.build();
+        });
   }
 
   private static void handleException(Throwable error, RequestStats.Builder stats) {

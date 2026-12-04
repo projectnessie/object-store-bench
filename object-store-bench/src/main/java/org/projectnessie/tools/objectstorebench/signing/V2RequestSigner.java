@@ -98,11 +98,10 @@ final class V2RequestSigner implements RequestSigner {
 
     // CanonicalizedAmzHeaders
     StreamSupport.stream(signingRequest.headers().spliterator(), false)
-        .filter(
-            e -> {
-              String k = e.getKey().toLowerCase(ROOT);
-              return k.startsWith("x-amz-") && !"x-amz-date".equals(k);
-            })
+        .filter(e -> {
+          String k = e.getKey().toLowerCase(ROOT);
+          return k.startsWith("x-amz-") && !"x-amz-date".equals(k);
+        })
         .map(e -> Map.entry(e.getKey().toLowerCase(ROOT), join(",", e.getValue())))
         .sorted(comparingByKey())
         .forEach(

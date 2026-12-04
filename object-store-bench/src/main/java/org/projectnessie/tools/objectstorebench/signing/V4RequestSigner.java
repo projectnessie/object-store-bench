@@ -170,10 +170,9 @@ final class V4RequestSigner implements RequestSigner {
         .headers()
         .getFirst("Date")
         .map(RFC_1123_DATE_TIME::parse)
-        .orElseThrow(
-            () ->
-                new IllegalArgumentException(
-                    "Request must contain a X-AMZ-Date (preferred) or Date header"));
+        .orElseThrow(() ->
+            new IllegalArgumentException(
+                "Request must contain a X-AMZ-Date (preferred) or Date header"));
   }
 
   StringBuilder canonicalRequest(

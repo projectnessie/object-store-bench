@@ -86,10 +86,9 @@ public class TestIcebergS3MockServerS3Client extends AbstractIcebergS3MockServer
 
   @Test
   public void listBuckets() {
-    createServer(
-        b ->
-            b.putBuckets("secret", S3Bucket.builder().build())
-                .putBuckets(BUCKET, S3Bucket.builder().build()));
+    createServer(b ->
+        b.putBuckets("secret", S3Bucket.builder().build())
+            .putBuckets(BUCKET, S3Bucket.builder().build()));
 
     soft.assertThat(s3.listBuckets())
         .extracting(ListBucketsResponse::buckets)
@@ -117,19 +116,18 @@ public class TestIcebergS3MockServerS3Client extends AbstractIcebergS3MockServer
     S3Bucket.Lister lister =
         (String prefix) ->
             IntStream.range(0, 400_000)
-                .mapToObj(
-                    i ->
-                        new ListElement() {
-                          @Override
-                          public String key() {
-                            return intToKey.apply(i);
-                          }
+                .mapToObj(i ->
+                    new ListElement() {
+                      @Override
+                      public String key() {
+                        return intToKey.apply(i);
+                      }
 
-                          @Override
-                          public MockObject object() {
-                            return MockObject.builder().etag(Integer.toString(i)).build();
-                          }
-                        });
+                      @Override
+                      public MockObject object() {
+                        return MockObject.builder().etag(Integer.toString(i)).build();
+                      }
+                    });
 
     createServer(b -> b.putBuckets(BUCKET, S3Bucket.builder().lister(lister).build()));
 
@@ -203,14 +201,13 @@ public class TestIcebergS3MockServerS3Client extends AbstractIcebergS3MockServer
   public void deleteObject() {
     Map<String, MockObject> objects = new HashMap<>();
 
-    createServer(
-        b ->
-            b.putBuckets(
-                BUCKET,
-                S3Bucket.builder()
-                    .object(objects::get)
-                    .deleter(o -> objects.remove(o.key()) != null)
-                    .build()));
+    createServer(b ->
+        b.putBuckets(
+            BUCKET,
+            S3Bucket.builder()
+                .object(objects::get)
+                .deleter(o -> objects.remove(o.key()) != null)
+                .build()));
 
     MockObject obj = ImmutableMockObject.builder().build();
     objects.put(MY_OBJECT_KEY, obj);
@@ -231,24 +228,20 @@ public class TestIcebergS3MockServerS3Client extends AbstractIcebergS3MockServer
   public void batchDeleteObject() {
     Map<String, MockObject> objects = new HashMap<>();
 
-    createServer(
-        b ->
-            b.putBuckets(
-                BUCKET,
-                S3Bucket.builder()
-                    .object(objects::get)
-                    .deleter(o -> objects.remove(o.key()) != null)
-                    .build()));
+    createServer(b ->
+        b.putBuckets(
+            BUCKET,
+            S3Bucket.builder()
+                .object(objects::get)
+                .deleter(o -> objects.remove(o.key()) != null)
+                .build()));
 
     MockObject obj = ImmutableMockObject.builder().build();
     objects.put(MY_OBJECT_KEY, obj);
 
-    soft.assertThatThrownBy(
-            () ->
-                s3.deleteObjects(
-                    b ->
-                        b.bucket(NOT_A_BUCKET)
-                            .delete(d -> d.objects(oi -> oi.key(DOES_NOT_EXIST)))))
+    soft.assertThatThrownBy(() ->
+            s3.deleteObjects(
+                b -> b.bucket(NOT_A_BUCKET).delete(d -> d.objects(oi -> oi.key(DOES_NOT_EXIST)))))
         .isInstanceOf(NoSuchBucketException.class);
     soft.assertThat(
             s3.deleteObjects(
@@ -272,10 +265,8 @@ public class TestIcebergS3MockServerS3Client extends AbstractIcebergS3MockServer
   public void getObject() {
     Map<String, MockObject> objects = new HashMap<>();
 
-    createServer(
-        b ->
-            b.putBuckets(
-                BUCKET, S3Bucket.builder().object(objects::get).deleter(o -> false).build()));
+    createServer(b ->
+        b.putBuckets(BUCKET, S3Bucket.builder().object(objects::get).deleter(o -> false).build()));
 
     byte[] content = "Hello World\nHello Nessie!".getBytes(StandardCharsets.UTF_8);
 

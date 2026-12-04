@@ -61,24 +61,21 @@ public class AdlsGetPut extends AbstractGetPut {
     opts.baseUri.ifPresent(clientBuilder::endpoint);
 
     opts.adls.sasToken.ifPresent(clientBuilder::sasToken);
-    opts.adls.sharedKeyAccountName.ifPresent(
-        name ->
-            clientBuilder.credential(
-                new StorageSharedKeyCredential(
-                    name,
-                    opts.adls.sharedKeyAccountKey.orElseThrow(
-                        () ->
-                            new IllegalArgumentException(
-                                "Must specify shared key account key with name")))));
+    opts.adls.sharedKeyAccountName.ifPresent(name ->
+        clientBuilder.credential(
+            new StorageSharedKeyCredential(
+                name,
+                opts.adls.sharedKeyAccountKey.orElseThrow(() ->
+                    new IllegalArgumentException(
+                        "Must specify shared key account key with name")))));
     if (opts.adls.sasToken.isEmpty() && opts.adls.sharedKeyAccountName.isEmpty()) {
       clientBuilder.credential(new DefaultAzureCredentialBuilder().build());
     }
 
     this.parallelTransferOptions =
         new ParallelTransferOptions()
-            .setProgressListener(
-                bytesTransferred ->
-                    System.out.printf("Upload progress: %s bytes sent%n", bytesTransferred));
+            .setProgressListener(bytesTransferred ->
+                System.out.printf("Upload progress: %s bytes sent%n", bytesTransferred));
 
     opts.adls.writeBlockSize.ifPresent(parallelTransferOptions::setBlockSizeLong);
     opts.adls.writeMaxConcurrency.ifPresent(parallelTransferOptions::setMaxConcurrency);
@@ -147,19 +144,18 @@ public class AdlsGetPut extends AbstractGetPut {
                 .setParallelTransferOptions(parallelTransferOptions)
                 .setHeaders(new PathHttpHeaders().setContentType("application/octet-stream")))
         .toFuture()
-        .handle(
-            (response, e) -> {
-              if (response != null) {
-                stats.status(response.getStatusCode()).contentLength(dataSize);
-              }
-              if (e instanceof HttpResponseException) {
-                stats.failure(e);
-                stats.status(((HttpResponseException) e).getResponse().getStatusCode());
-              } else {
-                stats.failure(e);
-              }
-              return stats.durationMicros(timer.elapsedMicros()).build();
-            });
+        .handle((response, e) -> {
+          if (response != null) {
+            stats.status(response.getStatusCode()).contentLength(dataSize);
+          }
+          if (e instanceof HttpResponseException) {
+            stats.failure(e);
+            stats.status(((HttpResponseException) e).getResponse().getStatusCode());
+          } else {
+            stats.failure(e);
+          }
+          return stats.durationMicros(timer.elapsedMicros()).build();
+        });
   }
 
   @Override
@@ -169,17 +165,16 @@ public class AdlsGetPut extends AbstractGetPut {
     return getFileClient(object)
         .deleteWithResponse(null)
         .toFuture()
-        .handle(
-            (response, e) -> {
-              if (response != null) {
-                stats.status(response.getStatusCode());
-              }
-              if (e instanceof HttpResponseException) {
-                stats.failure(e);
-                stats.status(((HttpResponseException) e).getResponse().getStatusCode());
-              }
-              return stats.durationMicros(timer.elapsedMicros()).build();
-            });
+        .handle((response, e) -> {
+          if (response != null) {
+            stats.status(response.getStatusCode());
+          }
+          if (e instanceof HttpResponseException) {
+            stats.failure(e);
+            stats.status(((HttpResponseException) e).getResponse().getStatusCode());
+          }
+          return stats.durationMicros(timer.elapsedMicros()).build();
+        });
   }
 
   private DataLakeFileAsyncClient getFileClient(String object) {
