@@ -117,12 +117,11 @@ public class GcsGetPut extends AbstractGetPut {
     if (!opts.gcp.auth.orElse(false)) {
       builder.setCredentials(NoCredentials.getInstance());
     } else {
-      opts.gcp.oauth2Token.ifPresent(
-          token -> {
-            AccessToken accessToken =
-                new AccessToken(token, opts.gcp.oauth2TokenExpiresAt.orElse(null));
-            builder.setCredentials(OAuth2Credentials.create(accessToken));
-          });
+      opts.gcp.oauth2Token.ifPresent(token -> {
+        AccessToken accessToken =
+            new AccessToken(token, opts.gcp.oauth2TokenExpiresAt.orElse(null));
+        builder.setCredentials(OAuth2Credentials.create(accessToken));
+      });
     }
 
     this.service = builder.build().getService();
@@ -138,97 +137,92 @@ public class GcsGetPut extends AbstractGetPut {
 
   @Override
   public CompletionStage<RequestStats> doGet(String object) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          RequestStats.Builder stats = RequestStats.builder().started(clock.wallClockMillis());
-          TimerInstance timer = clock.newTimer();
-          try {
+    return CompletableFuture.supplyAsync(() -> {
+      RequestStats.Builder stats = RequestStats.builder().started(clock.wallClockMillis());
+      TimerInstance timer = clock.newTimer();
+      try {
 
-            Blob blob = service.get(BlobId.of(bucket, object));
-            stats.contentLength(blob.getSize());
+        Blob blob = service.get(BlobId.of(bucket, object));
+        stats.contentLength(blob.getSize());
 
-            blob.downloadTo(
-                new OutputStream() {
-                  boolean first = true;
+        blob.downloadTo(
+            new OutputStream() {
+              boolean first = true;
 
-                  @Override
-                  public void write(int b) {
-                    if (first) {
-                      stats.firstByteMicros(timer.elapsedMicros());
-                      first = false;
-                    }
-                  }
+              @Override
+              public void write(int b) {
+                if (first) {
+                  stats.firstByteMicros(timer.elapsedMicros());
+                  first = false;
+                }
+              }
 
-                  @Override
-                  public void write(byte[] b, int off, int len) {
-                    if (len > 0 && first) {
-                      stats.firstByteMicros(timer.elapsedMicros());
-                      first = false;
-                    }
-                  }
-                });
+              @Override
+              public void write(byte[] b, int off, int len) {
+                if (len > 0 && first) {
+                  stats.firstByteMicros(timer.elapsedMicros());
+                  first = false;
+                }
+              }
+            });
 
-            stats.status(200);
-          } catch (BaseHttpServiceException e) {
-            stats.failure(e);
-            stats.status(e.getCode());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          } finally {
-            stats.durationMicros(timer.elapsedMicros());
-          }
-          return stats.build();
-        });
+        stats.status(200);
+      } catch (BaseHttpServiceException e) {
+        stats.failure(e);
+        stats.status(e.getCode());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      } finally {
+        stats.durationMicros(timer.elapsedMicros());
+      }
+      return stats.build();
+    });
   }
 
   @Override
   public CompletionStage<RequestStats> doPut(String object, InputStream data, long dataSize) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          RequestStats.Builder stats =
-              RequestStats.builder().started(clock.wallClockMillis()).contentLength(dataSize);
-          TimerInstance timer = clock.newTimer();
-          try {
-            InputStream input =
-                new RequestStats.TimeToFirstByteInputStream(
-                    data, () -> stats.firstByteMicros(timer.elapsedMicros()));
-            BlobInfo info =
-                BlobInfo.newBuilder(bucket, object)
-                    .setContentType("application/octet-stream")
-                    .build();
-            service.createFrom(info, input);
-            stats.status(200);
-          } catch (BaseHttpServiceException e) {
-            stats.failure(e);
-            stats.status(e.getCode());
-          } catch (IOException e) {
-            throw new RuntimeException(e);
-          } finally {
-            stats.durationMicros(timer.elapsedMicros());
-          }
-          return stats.build();
-        });
+    return CompletableFuture.supplyAsync(() -> {
+      RequestStats.Builder stats =
+          RequestStats.builder().started(clock.wallClockMillis()).contentLength(dataSize);
+      TimerInstance timer = clock.newTimer();
+      try {
+        InputStream input =
+            new RequestStats.TimeToFirstByteInputStream(
+                data, () -> stats.firstByteMicros(timer.elapsedMicros()));
+        BlobInfo info =
+            BlobInfo.newBuilder(bucket, object).setContentType("application/octet-stream").build();
+        service.createFrom(info, input);
+        stats.status(200);
+      } catch (BaseHttpServiceException e) {
+        stats.failure(e);
+        stats.status(e.getCode());
+      } catch (IOException e) {
+        throw new RuntimeException(e);
+      } finally {
+        stats.durationMicros(timer.elapsedMicros());
+      }
+      return stats.build();
+    });
   }
 
   @Override
   public CompletionStage<RequestStats> doDelete(String object) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          RequestStats.Builder stats = RequestStats.builder().started(clock.wallClockMillis());
-          TimerInstance timer = clock.newTimer();
-          try {
-            service.delete(BlobId.of(bucket, object));
-            stats.status(200);
-          } catch (BaseHttpServiceException e) {
-            stats.failure(e);
-            stats.status(e.getCode());
-          } catch (Exception e) {
-            throw new RuntimeException(e);
-          } finally {
-            stats.durationMicros(timer.elapsedMicros());
-          }
-          return stats.build();
-        });
+    return CompletableFuture.supplyAsync(() -> {
+      RequestStats.Builder stats = RequestStats.builder().started(clock.wallClockMillis());
+      TimerInstance timer = clock.newTimer();
+      try {
+        service.delete(BlobId.of(bucket, object));
+        stats.status(200);
+      } catch (BaseHttpServiceException e) {
+        stats.failure(e);
+        stats.status(e.getCode());
+      } catch (Exception e) {
+        throw new RuntimeException(e);
+      } finally {
+        stats.durationMicros(timer.elapsedMicros());
+      }
+      return stats.build();
+    });
   }
 
   @Override

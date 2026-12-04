@@ -85,38 +85,40 @@ public class TestScriptParser {
                 .build()),
         arguments(
             """
-           PUT
-            250 OBJECTS;
-           GET
-             AT RATE 50 PER SECOND
-             WARMUP 2 SECONDS
-             RUNTIME 5 SECONDS
-             IN CONTEXT "blah";
-           GET
-             MAX 10 CONCURRENT
-             RUNTIME 5 SECONDS
-             IN CONTEXT "blah";
-           GET
-             RUNTIME 3 SECONDS;
-           """,
+            PUT
+             250 OBJECTS;
+            GET
+              AT RATE 50 PER SECOND
+              WARMUP 2 SECONDS
+              RUNTIME 5 SECONDS
+              IN CONTEXT "blah";
+            GET
+              MAX 10 CONCURRENT
+              RUNTIME 5 SECONDS
+              IN CONTEXT "blah";
+            GET
+              RUNTIME 3 SECONDS;
+            """,
             Script.builder()
                 .addStatements(
                     PutStatementSpec.builder()
                         .description(
                             """
-                        PUT
-                         250 OBJECTS""")
+                            PUT
+                             250 OBJECTS\
+                            """)
                         .numObjects(250)
                         .build())
                 .addStatements(
                     GetStatementSpec.builder()
                         .description(
                             """
-                        GET
-                          AT RATE 50 PER SECOND
-                          WARMUP 2 SECONDS
-                          RUNTIME 5 SECONDS
-                          IN CONTEXT "blah\"""")
+                            GET
+                              AT RATE 50 PER SECOND
+                              WARMUP 2 SECONDS
+                              RUNTIME 5 SECONDS
+                              IN CONTEXT "blah\"\
+                            """)
                         .rateLimit(
                             RateLimit.builder().rateValue(50).timeUnit(TimeUnit.SECONDS).build())
                         .warmup(Duration.of(2, ChronoUnit.SECONDS))
@@ -127,10 +129,11 @@ public class TestScriptParser {
                     GetStatementSpec.builder()
                         .description(
                             """
-                        GET
-                          MAX 10 CONCURRENT
-                          RUNTIME 5 SECONDS
-                          IN CONTEXT "blah\"""")
+                            GET
+                              MAX 10 CONCURRENT
+                              RUNTIME 5 SECONDS
+                              IN CONTEXT "blah\"\
+                            """)
                         .runtime(Duration.of(5, ChronoUnit.SECONDS))
                         .maxConcurrent(10)
                         .objectContextName("blah")
@@ -139,8 +142,9 @@ public class TestScriptParser {
                     GetStatementSpec.builder()
                         .description(
                             """
-                        GET
-                          RUNTIME 3 SECONDS""")
+                            GET
+                              RUNTIME 3 SECONDS\
+                            """)
                         .runtime(Duration.of(3, ChronoUnit.SECONDS))
                         .build())
                 .build()));

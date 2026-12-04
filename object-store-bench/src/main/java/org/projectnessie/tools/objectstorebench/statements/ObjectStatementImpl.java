@@ -181,13 +181,12 @@ abstract class ObjectStatementImpl<SPEC extends ObjectStatementSpec> implements 
               } else {
                 stats
                     .failure()
-                    .ifPresent(
-                        thrown -> {
-                          if (thrown instanceof CompletionException) {
-                            thrown = thrown.getCause();
-                          }
-                          errorCombiner.push(thrown.toString());
-                        });
+                    .ifPresent(thrown -> {
+                      if (thrown instanceof CompletionException) {
+                        thrown = thrown.getCause();
+                      }
+                      errorCombiner.push(thrown.toString());
+                    });
               }
               errors.get().compute(status, (key, old) -> old != null ? old + 1 : 1);
             }
@@ -210,19 +209,18 @@ abstract class ObjectStatementImpl<SPEC extends ObjectStatementSpec> implements 
 
           startOperation(executionContext, statementContext)
               .toCompletableFuture()
-              .whenComplete(
-                  (stats, thrown) -> {
-                    if (stats == null) {
-                      stats =
-                          RequestStats.builder()
-                              .started(0L)
-                              .durationMicros(1L)
-                              .status(999)
-                              .failure(thrown)
-                              .build();
-                    }
-                    statsConsumer.accept(stats);
-                  });
+              .whenComplete((stats, thrown) -> {
+                if (stats == null) {
+                  stats =
+                      RequestStats.builder()
+                          .started(0L)
+                          .durationMicros(1L)
+                          .status(999)
+                          .failure(thrown)
+                          .build();
+                }
+                statsConsumer.accept(stats);
+              });
         }
 
         nowNanos = clock.nanos();

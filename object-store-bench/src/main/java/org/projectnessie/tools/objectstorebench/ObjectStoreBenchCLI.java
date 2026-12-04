@@ -62,13 +62,12 @@ public class ObjectStoreBenchCLI {
             .registerConverter(OptionalInt.class, s -> OptionalInt.of(parseInt(s)))
             .registerConverter(OptionalLong.class, s -> OptionalLong.of(parseLong(s)))
             .setExecutionStrategy(command::execute)
-            .setExecutionExceptionHandler(
-                (ex, cmd, parseResult) -> {
-                  cmd.getErr().println(cmd.getColorScheme().richStackTraceString(ex));
-                  return cmd.getExitCodeExceptionMapper() != null
-                      ? cmd.getExitCodeExceptionMapper().getExitCode(ex)
-                      : cmd.getCommandSpec().exitCodeOnExecutionException();
-                });
+            .setExecutionExceptionHandler((ex, cmd, parseResult) -> {
+              cmd.getErr().println(cmd.getColorScheme().richStackTraceString(ex));
+              return cmd.getExitCodeExceptionMapper() != null
+                  ? cmd.getExitCodeExceptionMapper().getExitCode(ex)
+                  : cmd.getCommandSpec().exitCodeOnExecutionException();
+            });
     if (null != out) {
       commandLine = commandLine.setOut(out);
     }

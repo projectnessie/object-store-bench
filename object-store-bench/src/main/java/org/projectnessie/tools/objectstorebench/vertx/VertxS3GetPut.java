@@ -101,28 +101,26 @@ public class VertxS3GetPut extends AbstractGetPut {
     Future<HttpClientResponse> sent =
         httpClient
             .request(HttpMethod.GET, uri.getPort(), uri.getHost(), uri.getPath())
-            .map(
-                req -> {
-                  TemporalAccessor timestamp = systemUTC().instant().atZone(ZoneId.of("Z"));
-                  req.putHeader("x-amz-date", formatIso8601DateTimeZulu(timestamp));
-                  req.putHeader("User-Agent", "Nessie-Object-Store-Bench");
-                  req.putHeader(
-                      "Host",
-                      uri.getPort() != 0 ? uri.getHost() + ':' + uri.getPort() : uri.getHost());
-                  requestSigner
-                      .signRequest(
-                          SigningRequest.builder()
-                              .httpMethodName(req.getMethod().name())
-                              .bucket(bucket)
-                              .headers(new HttpReqHeaders(req))
-                              .forcePathStyle(forcePathStyle)
-                              .uri(uri)
-                              .timestamp(timestamp)
-                              .build())
-                      .headersToSet()
-                      .forEach(req::putHeader);
-                  return req;
-                })
+            .map(req -> {
+              TemporalAccessor timestamp = systemUTC().instant().atZone(ZoneId.of("Z"));
+              req.putHeader("x-amz-date", formatIso8601DateTimeZulu(timestamp));
+              req.putHeader("User-Agent", "Nessie-Object-Store-Bench");
+              req.putHeader(
+                  "Host", uri.getPort() != 0 ? uri.getHost() + ':' + uri.getPort() : uri.getHost());
+              requestSigner
+                  .signRequest(
+                      SigningRequest.builder()
+                          .httpMethodName(req.getMethod().name())
+                          .bucket(bucket)
+                          .headers(new HttpReqHeaders(req))
+                          .forcePathStyle(forcePathStyle)
+                          .uri(uri)
+                          .timestamp(timestamp)
+                          .build())
+                  .headersToSet()
+                  .forEach(req::putHeader);
+              return req;
+            })
             .compose(HttpClientRequest::send);
 
     return reqWithStats(
@@ -325,95 +323,93 @@ public class VertxS3GetPut extends AbstractGetPut {
     Future<HttpClientResponse> sent =
         httpClient
             .request(HttpMethod.PUT, uri.getPort(), uri.getHost(), uri.getPath())
-            .compose(
-                req -> {
-                  TemporalAccessor timestamp = systemUTC().instant().atZone(ZoneId.of("Z"));
-                  req.putHeader("x-amz-date", formatIso8601DateTimeZulu(timestamp));
-                  req.putHeader("Content-Encoding", "aws-chunked");
-                  req.putHeader("x-amz-content-sha256", "STREAMING-AWS4-HMAC-SHA256-PAYLOAD");
-                  req.putHeader("Content-Length", Long.toString(dataSize));
-                  req.putHeader("Content-Type", contentType);
-                  req.putHeader("Transfer-Encoding", "identity");
+            .compose(req -> {
+              TemporalAccessor timestamp = systemUTC().instant().atZone(ZoneId.of("Z"));
+              req.putHeader("x-amz-date", formatIso8601DateTimeZulu(timestamp));
+              req.putHeader("Content-Encoding", "aws-chunked");
+              req.putHeader("x-amz-content-sha256", "STREAMING-AWS4-HMAC-SHA256-PAYLOAD");
+              req.putHeader("Content-Length", Long.toString(dataSize));
+              req.putHeader("Content-Type", contentType);
+              req.putHeader("Transfer-Encoding", "identity");
 
-                  req.putHeader("Expect", "100-Continue");
-                  req.putHeader("Connection", "keep-alive");
+              req.putHeader("Expect", "100-Continue");
+              req.putHeader("Connection", "keep-alive");
 
-                  // TODO 100/continue
-                  req.putHeader("amz-sdk-invocation-id", UUID.randomUUID().toString());
-                  req.putHeader("amz-sdk-request", "attempt=1; max=4");
-                  req.putHeader("accept", "*/*");
+              // TODO 100/continue
+              req.putHeader("amz-sdk-invocation-id", UUID.randomUUID().toString());
+              req.putHeader("amz-sdk-request", "attempt=1; max=4");
+              req.putHeader("accept", "*/*");
 
-                  req.putHeader(
-                      "Host",
-                      uri.getPort() != 0 ? uri.getHost() + ':' + uri.getPort() : uri.getHost());
+              req.putHeader(
+                  "Host", uri.getPort() != 0 ? uri.getHost() + ':' + uri.getPort() : uri.getHost());
 
-                  SigningResult signingResult =
-                      requestSigner.signRequest(
-                          SigningRequest.builder()
-                              .httpMethodName(req.getMethod().name())
-                              .bucket(bucket)
-                              .headers(new HttpReqHeaders(req))
-                              .forcePathStyle(forcePathStyle)
-                              .uri(uri)
-                              .timestamp(timestamp)
-                              .chunkLength(putContext.chunkSize)
-                              .build());
-                  putContext.signing.set(signingResult.asChunkSigningResult());
-                  signingResult.headersToSet().forEach(req::putHeader);
+              SigningResult signingResult =
+                  requestSigner.signRequest(
+                      SigningRequest.builder()
+                          .httpMethodName(req.getMethod().name())
+                          .bucket(bucket)
+                          .headers(new HttpReqHeaders(req))
+                          .forcePathStyle(forcePathStyle)
+                          .uri(uri)
+                          .timestamp(timestamp)
+                          .chunkLength(putContext.chunkSize)
+                          .build());
+              putContext.signing.set(signingResult.asChunkSigningResult());
+              signingResult.headersToSet().forEach(req::putHeader);
 
-                  req.putHeader("User-Agent", "Nessie-Object-Store-Bench");
+              req.putHeader("User-Agent", "Nessie-Object-Store-Bench");
 
-                  return req.send(
-                      ReadStreamSubscriber.asReadStream(
-                          subscriber -> {
-                            if (!putContext.subscriberRef.compareAndSet(null, subscriber)) {
-                              subscriber.onError(
-                                  new IllegalStateException("Only one subscription allowed"));
-                            }
-                            subscriber.onSubscribe(putContext.subscription);
+              return req.send(
+                  ReadStreamSubscriber.asReadStream(
+                      subscriber -> {
+                        if (!putContext.subscriberRef.compareAndSet(null, subscriber)) {
+                          subscriber.onError(
+                              new IllegalStateException("Only one subscription allowed"));
+                        }
+                        subscriber.onSubscribe(putContext.subscription);
 
-                            // start piping data
-                            vertx.executeBlocking(putContext.pushDataCallable);
-                          },
-                          Function.identity()));
+                        // start piping data
+                        vertx.executeBlocking(putContext.pushDataCallable);
+                      },
+                      Function.identity()));
 
-                  // TODO HTTP/100-continue support, see
-                  //  https://vertx.io/docs/vertx-core/java/#_100_continue_handling
-                  //                  req.continueHandler(
-                  //                      x -> {
-                  //                        System.err.println("CONTINUE :)");
-                  //                        req.send(
-                  //                                ReadStreamSubscriber.asReadStream(
-                  //                                    subscriber -> {
-                  //                                      if
-                  // (!putContext.subscriberRef.compareAndSet(
-                  //                                          null, subscriber)) {
-                  //                                        subscriber.onError(
-                  //                                            new IllegalStateException(
-                  //                                                "Only one subscription
-                  // allowed"));
-                  //                                      }
-                  //
-                  // subscriber.onSubscribe(putContext.subscription);
-                  //
-                  //                                      // start piping data
-                  //
-                  // vertx.executeBlocking(putContext.pushDataCallable);
-                  //                                    },
-                  //                                    Function.identity()))
-                  //                            .onSuccess(clientResponsePromise::complete)
-                  //                            .onFailure(clientResponsePromise::fail);
-                  //                      });
-                  //
-                  //                  System.err.println("sendHead");
-                  //
-                  //                  return req.sendHead()
-                  //                      .compose(
-                  //                          x -> {
-                  //                            System.err.println("SEND HEAD");
-                  //                            return clientResponsePromise.future();
-                  //                          });
-                });
+              // TODO HTTP/100-continue support, see
+              //  https://vertx.io/docs/vertx-core/java/#_100_continue_handling
+              //                  req.continueHandler(
+              //                      x -> {
+              //                        System.err.println("CONTINUE :)");
+              //                        req.send(
+              //                                ReadStreamSubscriber.asReadStream(
+              //                                    subscriber -> {
+              //                                      if
+              // (!putContext.subscriberRef.compareAndSet(
+              //                                          null, subscriber)) {
+              //                                        subscriber.onError(
+              //                                            new IllegalStateException(
+              //                                                "Only one subscription
+              // allowed"));
+              //                                      }
+              //
+              // subscriber.onSubscribe(putContext.subscription);
+              //
+              //                                      // start piping data
+              //
+              // vertx.executeBlocking(putContext.pushDataCallable);
+              //                                    },
+              //                                    Function.identity()))
+              //                            .onSuccess(clientResponsePromise::complete)
+              //                            .onFailure(clientResponsePromise::fail);
+              //                      });
+              //
+              //                  System.err.println("sendHead");
+              //
+              //                  return req.sendHead()
+              //                      .compose(
+              //                          x -> {
+              //                            System.err.println("SEND HEAD");
+              //                            return clientResponsePromise.future();
+              //                          });
+            });
 
     return reqWithStats(
         bucket,
@@ -442,24 +438,23 @@ public class VertxS3GetPut extends AbstractGetPut {
               if (r.statusCode() != 200) {
                 cancel.run();
                 return r.body()
-                    .map(
-                        b ->
-                            requestStats
-                                .durationMicros(timer.elapsedMicros())
-                                .failure(
-                                    new RuntimeException(
-                                        "Failed request to "
-                                            + baseUri
-                                            + ", bucket "
-                                            + bucket
-                                            + ", object "
-                                            + object
-                                            + " : HTTP/"
-                                            + r.statusCode()
-                                            + " "
-                                            + r.statusMessage()
-                                            + ":\n"
-                                            + b.toString())))
+                    .map(b ->
+                        requestStats
+                            .durationMicros(timer.elapsedMicros())
+                            .failure(
+                                new RuntimeException(
+                                    "Failed request to "
+                                        + baseUri
+                                        + ", bucket "
+                                        + bucket
+                                        + ", object "
+                                        + object
+                                        + " : HTTP/"
+                                        + r.statusCode()
+                                        + " "
+                                        + r.statusMessage()
+                                        + ":\n"
+                                        + b.toString())))
                     .map(x -> null);
               }
               return r.pipeTo(writeStream);

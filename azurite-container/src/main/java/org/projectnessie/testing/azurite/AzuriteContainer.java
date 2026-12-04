@@ -38,7 +38,6 @@ public class AzuriteContainer extends GenericContainer<AzuriteContainer> {
   public static final String KEY = "key";
   public static final String KEY_BASE64 =
       new String(Base64.getEncoder().encode(KEY.getBytes(StandardCharsets.UTF_8)));
-  ;
   public static final String STORAGE_CONTAINER = "container";
 
   public AzuriteContainer() {

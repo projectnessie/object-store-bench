@@ -231,9 +231,9 @@ public class ExecutionContext {
     outputConsumer.accept(
         String.format(
             """
-    @|bold                     ‖ %-93s ‖ %s|@
-    @|bold,underline          | %8s ‖ %9s | %9s | %9s | %9s | %9s | %9s | %9s | %9s ‖ %9s | %9s | %9s | %9s | %9s | %9s | %9s | %9s ‖ %7s | %8s | %5s ‖ %s|@
-    """,
+            @|bold                     ‖ %-93s ‖ %s|@
+            @|bold,underline          | %8s ‖ %9s | %9s | %9s | %9s | %9s | %9s | %9s | %9s ‖ %9s | %9s | %9s | %9s | %9s | %9s | %9s | %9s ‖ %7s | %8s | %5s ‖ %s|@
+            """,
             "Request Duration [ms]",
             "Time to 1st bytes [ms]",
             "count",

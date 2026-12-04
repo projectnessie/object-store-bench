@@ -35,22 +35,21 @@ public interface StatementSpec {
     default Optional<NamingStrategy> namingStrategyFromContext(
         ObjectStoreBenchParser.NamingStrategyExprContext namingStrategyExprContext) {
       return Optional.ofNullable(namingStrategyExprContext)
-          .map(
-              naming -> {
-                if (naming.nsConstant != null) {
-                  return naming.seed == null
-                      ? NamingStrategy.CONSTANT_PREFIX_NAME_GENERATOR
-                      : new NamingStrategy.SeededConstantPrefixNamingStrategy(
-                          naming.seed.nameLiteralValue.getText());
-                } else if (naming.nsRandmom != null) {
-                  return naming.seed == null
-                      ? NamingStrategy.RANDOM_PREFIX_NAME_GENERATOR
-                      : new NamingStrategy.SeededRandomPrefixNamingStrategy(
-                          naming.seed.nameLiteralValue.getText());
-                } else {
-                  throw new IllegalStateException("Unimplemented naming strategy");
-                }
-              });
+          .map(naming -> {
+            if (naming.nsConstant != null) {
+              return naming.seed == null
+                  ? NamingStrategy.CONSTANT_PREFIX_NAME_GENERATOR
+                  : new NamingStrategy.SeededConstantPrefixNamingStrategy(
+                      naming.seed.nameLiteralValue.getText());
+            } else if (naming.nsRandmom != null) {
+              return naming.seed == null
+                  ? NamingStrategy.RANDOM_PREFIX_NAME_GENERATOR
+                  : new NamingStrategy.SeededRandomPrefixNamingStrategy(
+                      naming.seed.nameLiteralValue.getText());
+            } else {
+              throw new IllegalStateException("Unimplemented naming strategy");
+            }
+          });
     }
   }
 }

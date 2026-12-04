@@ -60,10 +60,9 @@ public class TestIcebergS3MockServer extends AbstractIcebergS3MockServer {
   public void listBuckets() throws Exception {
     @SuppressWarnings("resource")
     S3MockServer server =
-        createServer(
-            b ->
-                b.putBuckets("secret", S3Bucket.builder().build())
-                    .putBuckets(BUCKET, S3Bucket.builder().build()));
+        createServer(b ->
+            b.putBuckets("secret", S3Bucket.builder().build())
+                .putBuckets(BUCKET, S3Bucket.builder().build()));
 
     ListAllMyBucketsResult result = doGet(server.getBaseUri(), ListAllMyBucketsResult.class);
     soft.assertThat(result)
@@ -97,10 +96,9 @@ public class TestIcebergS3MockServer extends AbstractIcebergS3MockServer {
 
     @SuppressWarnings("resource")
     S3MockServer server =
-        createServer(
-            b ->
-                b.putBuckets(
-                    BUCKET, S3Bucket.builder().object(objects::get).deleter(o -> false).build()));
+        createServer(b ->
+            b.putBuckets(
+                BUCKET, S3Bucket.builder().object(objects::get).deleter(o -> false).build()));
 
     String content = "Hello World\nHello Nessie!";
 

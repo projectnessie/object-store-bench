@@ -62,14 +62,13 @@ public abstract class BaseGetPutImpls extends BaseS3MockServer {
     CompletableFuture<Void> combined = CompletableFuture.allOf(futures);
     combined.get(10, SECONDS);
     soft.assertThat(futures)
-        .allMatch(
-            cf -> {
-              try {
-                return cf.get(0, MINUTES).status() == 200;
-              } catch (Exception e) {
-                throw new RuntimeException(e);
-              }
-            });
+        .allMatch(cf -> {
+          try {
+            return cf.get(0, MINUTES).status() == 200;
+          } catch (Exception e) {
+            throw new RuntimeException(e);
+          }
+        });
 
     soft.assertThat(getPut.doDelete("my/object").toCompletableFuture().get(10, SECONDS))
         .extracting(RequestStats::contentLength, RequestStats::failure, RequestStats::status)
